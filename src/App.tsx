@@ -4,6 +4,7 @@ import fetchTickets from "./features/tickets/api.ts";
 import type { TicketStatus} from "./features/tickets/types.ts";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {sortTickets} from "./features/tickets/sortTickets.ts";
 
 type TicketFilter = TicketStatus | "all"
 
@@ -33,6 +34,7 @@ function readQ() {
 function App() {
   const [filter, setFilter] = useState<TicketFilter>(readTicketFilter);
   const [query, setQuery] = useState(readQ);
+  const [direction, setDirection] = useState<"asc"|"desc">("desc");
   const ticketsQuery = useQuery({
       queryKey: ["tickets"],
       queryFn: fetchTickets,
@@ -61,7 +63,7 @@ function App() {
             {ticketsQuery.isRefetchError && (<p>Не удалось обновить заявки. Показаны последние загруженные данные</p>)}
               {ticketsQuery.data.length > 0 && visibleTickets.length === 0
                   ? (<p>По заданным условиям заявок не найдено</p>)
-                  : <TicketList ticket={visibleTickets} />
+                  : <TicketList ticket={sortTickets(visibleTickets, direction)} />
               }
               <p>Показано {visibleTickets.length} из {ticketsQuery.data.length}</p>
           </>
@@ -115,6 +117,31 @@ function App() {
                 }
                 type="text" placeholder="Поиск по теме"/>
             <span className="filter">
+                <label htmlFor="select">Порядок по ID</label>
+                <select
+                    id="select"
+                    value={direction}
+                    title="Порядок по ID"
+                    onChange={event => {
+                        if (event.target.value === "asc") {
+                            setDirection("asc")
+                        }
+                        if (event.target.value === "desc") {
+                            setDirection("desc")
+                        }
+                    }}
+                >
+                    <option
+                        value="desc"
+                    >
+                        По убыванию
+                    </option>
+                    <option
+                        value="asc"
+                    >
+                        По возрастанию
+                    </option>
+                </select>
                 <button
                     className="filter-button"
                     aria-pressed={filter === 'all'}
