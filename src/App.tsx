@@ -5,6 +5,7 @@ import type { TicketStatus} from "./features/tickets/types.ts";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {sortTickets} from "./features/tickets/sortTickets.ts";
+import {getDirection} from "./features/tickets/getDirection.ts";
 
 type TicketFilter = TicketStatus | "all"
 
@@ -17,6 +18,12 @@ function readTicketFilter(): TicketFilter {
     else {
         return "all"
     }
+}
+
+function readTicketDirection() {
+    const direction = new URLSearchParams(window.location.search).get("sort")
+
+    return getDirection(direction)
 }
 
 function readQ() {
@@ -34,7 +41,7 @@ function readQ() {
 function App() {
   const [filter, setFilter] = useState<TicketFilter>(readTicketFilter);
   const [query, setQuery] = useState(readQ);
-  const [direction, setDirection] = useState<"asc"|"desc">("desc");
+  const [direction, setDirection] = useState<"asc"|"desc">(readTicketDirection);
   const ticketsQuery = useQuery({
       queryKey: ["tickets"],
       queryFn: fetchTickets,
@@ -98,6 +105,23 @@ function App() {
 
       window.history.replaceState(window.history.state, '', qry)
   }
+
+  function toggleDirection(direction: "asc" | "desc") {
+      setDirection(direction)
+
+      const url = new URL(window.location.href)
+
+      if (direction === "asc") {
+          url.searchParams.set("sort", direction)
+      }
+
+      else {
+          url.searchParams.delete("sort")
+      }
+
+      window.history.replaceState(window.history.state, '', url)
+  }
+
   return (
       <main>
         <header>
@@ -123,12 +147,8 @@ function App() {
                     value={direction}
                     title="Порядок по ID"
                     onChange={event => {
-                        if (event.target.value === "asc") {
-                            setDirection("asc")
-                        }
-                        if (event.target.value === "desc") {
-                            setDirection("desc")
-                        }
+                        const res = getDirection(event.currentTarget.value)
+                        toggleDirection(res)
                     }}
                 >
                     <option
