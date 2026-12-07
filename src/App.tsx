@@ -42,6 +42,8 @@ function App() {
   const [filter, setFilter] = useState<TicketFilter>(readTicketFilter);
   const [query, setQuery] = useState(readQ);
   const [direction, setDirection] = useState<"asc"|"desc">(readTicketDirection);
+  const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
+
   const ticketsQuery = useQuery({
       queryKey: ["tickets"],
       queryFn: fetchTickets,
@@ -65,14 +67,24 @@ function App() {
           ticket.title.toLowerCase().includes(queryString)
       )
 
+      const selectedTicket = ticketsQuery.data.find(ticket => ticket.id === selectedTicketId)
+
       listContent =
           <>
             {ticketsQuery.isRefetchError && (<p>Не удалось обновить заявки. Показаны последние загруженные данные</p>)}
               {ticketsQuery.data.length > 0 && visibleTickets.length === 0
                   ? (<p>По заданным условиям заявок не найдено</p>)
-                  : <TicketList ticket={sortTickets(visibleTickets, direction)} />
+                  : <TicketList ticket={sortTickets(visibleTickets, direction)} onSelect={id => setSelectedTicketId(id)} />
               }
               <p>Показано {visibleTickets.length} из {ticketsQuery.data.length}</p>
+              {selectedTicket && (<div>Выбрана {
+                  <div>
+                      <p>{selectedTicket.id}</p>
+                      <p>{selectedTicket.title}</p>
+                      <p>{selectedTicket.status}</p>
+                      <button onClick={() => setSelectedTicketId(null)}>Закрыть</button>
+                  </div>
+              }</div>)}
           </>
   }
 

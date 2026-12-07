@@ -1,7 +1,10 @@
 import type {Ticket} from "./types.ts";
 import type { TicketStatus } from "./types.ts";
 
-type TicketListProps = {ticket: Ticket[]}
+type TicketListProps = {
+    ticket: Ticket[],
+    onSelect: (id:number) => void,
+}
 
 function getTicketLabel(status: TicketStatus) {
     switch(status) {
@@ -17,7 +20,7 @@ function getTicketLabel(status: TicketStatus) {
     }
 }
 
-function TicketList({ticket}: TicketListProps) {
+function TicketList({ticket, onSelect}: TicketListProps) {
     return (
         <>
             {ticket.length < 1 && <p>Заявок пока нет</p>}
@@ -26,7 +29,7 @@ function TicketList({ticket}: TicketListProps) {
                     {ticket.map(ticket => (
                         <li className="ticket-item" key={ticket.id}>
                             <p>{ticket.id}</p>
-                            <p>{ticket.title}</p>
+                            <button onClick={() => onSelect(ticket.id)}>{ticket.title}</button>
                             <p>{getTicketLabel(ticket.status)}</p>
                         </li>
                     ))}
