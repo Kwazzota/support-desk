@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {sortTickets} from "./features/tickets/sortTickets.ts";
 import {getDirection} from "./features/tickets/getDirection.ts";
+import TicketDetails from "./features/tickets/TicketDetails.tsx";
 
 type TicketFilter = TicketStatus | "all"
 
@@ -77,14 +78,11 @@ function App() {
                   : <TicketList ticket={sortTickets(visibleTickets, direction)} onSelect={id => setSelectedTicketId(id)} />
               }
               <p>Показано {visibleTickets.length} из {ticketsQuery.data.length}</p>
-              {selectedTicket && (<div>Выбрана {
-                  <div>
-                      <p>{selectedTicket.id}</p>
-                      <p>{selectedTicket.title}</p>
-                      <p>{selectedTicket.status}</p>
-                      <button onClick={() => setSelectedTicketId(null)}>Закрыть</button>
-                  </div>
-              }</div>)}
+              {selectedTicket &&
+                  <TicketDetails
+                      ticket={selectedTicket}
+                      onClose={() => setSelectedTicketId(null)}
+                  />}
           </>
   }
 

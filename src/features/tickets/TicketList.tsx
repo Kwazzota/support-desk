@@ -6,7 +6,7 @@ type TicketListProps = {
     onSelect: (id:number) => void,
 }
 
-function getTicketLabel(status: TicketStatus) {
+export function getTicketStatus(status: TicketStatus) {
     switch(status) {
         case "new": {
             return "Новая заявка 🔴"
@@ -30,7 +30,7 @@ function TicketList({ticket, onSelect}: TicketListProps) {
                         <li className="ticket-item" key={ticket.id}>
                             <p>{ticket.id}</p>
                             <button onClick={() => onSelect(ticket.id)}>{ticket.title}</button>
-                            <p>{getTicketLabel(ticket.status)}</p>
+                            <p>{getTicketStatus(ticket.status)}</p>
                         </li>
                     ))}
                 </ul>
