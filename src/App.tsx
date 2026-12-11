@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import {sortTickets} from "./features/tickets/sortTickets.ts";
 import {getDirection} from "./features/tickets/getDirection.ts";
 import TicketDetails from "./features/tickets/TicketDetails.tsx";
+import {parseTicketId} from "./features/tickets/parseTicketId.ts";
 
 type TicketFilter = TicketStatus | "all"
 
@@ -27,6 +28,12 @@ function readTicketDirection() {
     return getDirection(direction)
 }
 
+function readTicket() {
+    const ticket = new URLSearchParams(window.location.search).get("ticket")
+
+    return parseTicketId(ticket)
+}
+
 function readQ() {
     const q = new URLSearchParams(window.location.search).get("q")
 
@@ -43,7 +50,7 @@ function App() {
   const [filter, setFilter] = useState<TicketFilter>(readTicketFilter);
   const [query, setQuery] = useState(readQ);
   const [direction, setDirection] = useState<"asc"|"desc">(readTicketDirection);
-  const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
+  const [selectedTicketId, setSelectedTicketId] = useState<number | null>(readTicket);
 
   const ticketsQuery = useQuery({
       queryKey: ["tickets"],
@@ -75,14 +82,19 @@ function App() {
             {ticketsQuery.isRefetchError && (<p>Не удалось обновить заявки. Показаны последние загруженные данные</p>)}
               {ticketsQuery.data.length > 0 && visibleTickets.length === 0
                   ? (<p>По заданным условиям заявок не найдено</p>)
-                  : <TicketList ticket={sortTickets(visibleTickets, direction)} onSelect={id => setSelectedTicketId(id)} />
+                  : <TicketList ticket={sortTickets(visibleTickets, direction)} onSelect={id => toggleCurrentTicket(id)} />
               }
               <p>Показано {visibleTickets.length} из {ticketsQuery.data.length}</p>
               {selectedTicket &&
                   <TicketDetails
                       ticket={selectedTicket}
-                      onClose={() => setSelectedTicketId(null)}
-                  />}
+                      onClose={() => toggleCurrentTicket(null)}
+                  />
+              }
+              {selectedTicketId !== null
+                  && selectedTicket === undefined
+                  && (<p>Заявка {selectedTicketId} не найдена</p>)
+              }
           </>
   }
 
@@ -127,6 +139,22 @@ function App() {
 
       else {
           url.searchParams.delete("sort")
+      }
+
+      window.history.replaceState(window.history.state, '', url)
+  }
+
+  function toggleCurrentTicket(ticket: number | null) {
+      setSelectedTicketId(ticket)
+
+      const url = new URL(window.location.href)
+
+      if (ticket !== null) {
+          url.searchParams.set("ticket", ticket.toString())
+      }
+
+      else {
+          url.searchParams.delete("ticket")
       }
 
       window.history.replaceState(window.history.state, '', url)
