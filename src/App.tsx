@@ -88,7 +88,12 @@ function App() {
               {selectedTicket &&
                   <TicketDetails
                       ticket={selectedTicket}
+                      key={selectedTicket.id}
                       onClose={() => toggleCurrentTicket(null)}
+                      onSave={(id, status) => {
+                          console.log(id)
+                          console.log(status)
+                      }}
                   />
               }
               {selectedTicketId !== null
