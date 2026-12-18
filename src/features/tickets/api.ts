@@ -1,4 +1,4 @@
-import type {Ticket} from "./types.ts";
+import type {Ticket, UpdateTicketStatusInput} from "./types.ts";
 
 function isTicket(ticket: unknown):ticket is Ticket {
     if (typeof ticket !== "object" || ticket === null) {
@@ -42,6 +42,14 @@ async function fetchTickets(): Promise<Ticket[]> {
     } else {
         throw new Error(response.statusText)
     }
+}
+
+export async function updateTicketStatus(input: UpdateTicketStatusInput) {
+    await new Promise(resolve => {
+        setTimeout(resolve, 2000)
+    })
+
+    return input
 }
 
 export default fetchTickets

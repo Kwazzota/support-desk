@@ -5,3 +5,7 @@ export type Ticket = {
     title: string,
     status: TicketStatus,
 }
+export type UpdateTicketStatusInput = {
+    id: number,
+    status: TicketStatus
+}

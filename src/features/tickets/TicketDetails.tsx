@@ -6,13 +6,19 @@ type TicketDetailsProps = {
     ticket: Ticket,
     onClose: () => void,
     onSave: (id: number, status: TicketStatus) => void,
+    isSaving: boolean,
+    isSaveSuccess: boolean,
+    isSaveError: boolean,
 }
 
 function TicketDetails(props: TicketDetailsProps) {
     const {
         ticket,
         onClose,
-        onSave
+        onSave,
+        isSaving,
+        isSaveSuccess,
+        isSaveError,
     } = props
 
     const [ticketStatus, setTicketStatus] = useState(ticket.status)
@@ -25,10 +31,11 @@ function TicketDetails(props: TicketDetailsProps) {
             <label htmlFor="status">Новый статус заявки</label>
             <select
                 id="status"
+                disabled={isSaving}
                 value={ticketStatus}
                 onChange={(event) => {
                     const res = event.currentTarget.value
-                    if (res == 'new' || res == "in_progress" || res == "closed") {
+                    if (res === 'new' || res === "in_progress" || res === "closed") {
                         setTicketStatus(res)
                 }}}
             >
@@ -38,11 +45,14 @@ function TicketDetails(props: TicketDetailsProps) {
             </select>
             <button
                 type="button"
-                disabled={ticketStatus === ticket.status}
+                disabled={ticketStatus === ticket.status || isSaving}
                 onClick={() => onSave(ticket.id, ticketStatus)}
             >
                 Сохранить
             </button>
+            {isSaving && (<p>Сохраняем...</p>)}
+            {isSaveSuccess && (<p>Запрос выполнен успешно</p>)}
+            {isSaveError && (<p>Не удалось сохранить статус</p>)}
             <p className="ticket-details__title">{ticket.title}</p>
             <p className="ticket-details__id">{ticket.id}</p>
             <button onClick={onClose}>Закрыть</button>

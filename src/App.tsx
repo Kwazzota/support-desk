@@ -3,11 +3,12 @@ import TicketList from "./features/tickets/TicketList.tsx";
 import fetchTickets from "./features/tickets/api.ts";
 import type { TicketStatus} from "./features/tickets/types.ts";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import {sortTickets} from "./features/tickets/sortTickets.ts";
-import {getDirection} from "./features/tickets/getDirection.ts";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { sortTickets } from "./features/tickets/sortTickets.ts";
+import { getDirection } from "./features/tickets/getDirection.ts";
 import TicketDetails from "./features/tickets/TicketDetails.tsx";
-import {parseTicketId} from "./features/tickets/parseTicketId.ts";
+import { parseTicketId } from "./features/tickets/parseTicketId.ts";
+import { updateTicketStatus } from "./features/tickets/api.ts";
 
 type TicketFilter = TicketStatus | "all"
 
@@ -57,6 +58,10 @@ function App() {
       queryFn: fetchTickets,
   })
 
+    const statusMutation = useMutation({
+        mutationFn: updateTicketStatus,
+    })
+
   const queryString = query.trim().toLowerCase();
 
   let listContent = null
@@ -76,6 +81,7 @@ function App() {
       )
 
       const selectedTicket = ticketsQuery.data.find(ticket => ticket.id === selectedTicketId)
+      const isCurrentTicket = statusMutation.variables?.id === selectedTicketId
 
       listContent =
           <>
@@ -91,9 +97,11 @@ function App() {
                       key={selectedTicket.id}
                       onClose={() => toggleCurrentTicket(null)}
                       onSave={(id, status) => {
-                          console.log(id)
-                          console.log(status)
+                          statusMutation.mutate({ id, status })
                       }}
+                      isSaving={statusMutation.isPending && isCurrentTicket}
+                      isSaveError={statusMutation.isError && isCurrentTicket}
+                      isSaveSuccess={statusMutation.isSuccess && isCurrentTicket}
                   />
               }
               {selectedTicketId !== null
@@ -160,6 +168,10 @@ function App() {
 
       else {
           url.searchParams.delete("ticket")
+      }
+
+      if (ticket !== selectedTicketId && (statusMutation.isSuccess || statusMutation.isError)) {
+          statusMutation.reset()
       }
 
       window.history.replaceState(window.history.state, '', url)
