@@ -1,14 +1,15 @@
 import './App.css';
 import TicketList from "./features/tickets/TicketList.tsx";
 import fetchTickets from "./features/tickets/api.ts";
-import type { TicketStatus} from "./features/tickets/types.ts";
+import type {Ticket, TicketStatus} from "./features/tickets/types.ts";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { sortTickets } from "./features/tickets/sortTickets.ts";
 import { getDirection } from "./features/tickets/getDirection.ts";
 import TicketDetails from "./features/tickets/TicketDetails.tsx";
 import { parseTicketId } from "./features/tickets/parseTicketId.ts";
 import { updateTicketStatus } from "./features/tickets/api.ts";
+import {applyTicketStatus} from "./features/tickets/applyTicketStatus.ts";
 
 type TicketFilter = TicketStatus | "all"
 
@@ -58,11 +59,43 @@ function App() {
       queryFn: fetchTickets,
   })
 
+    const queryClient = useQueryClient()
+
+
     const statusMutation = useMutation({
         mutationFn: updateTicketStatus,
+        onSuccess: data => {
+            queryClient.setQueryData<Ticket[]>(["tickets"], oldData => {
+                if (oldData === undefined) {
+                    return undefined
+                }
+
+                return applyTicketStatus(oldData, data)
+            })
+        },
     })
 
   const queryString = query.trim().toLowerCase();
+
+  function toggleCurrentTicket(ticket: number | null) {
+        setSelectedTicketId(ticket)
+
+        const url = new URL(window.location.href)
+
+        if (ticket !== null) {
+            url.searchParams.set("ticket", ticket.toString())
+        }
+
+        else {
+            url.searchParams.delete("ticket")
+        }
+
+        if (ticket !== selectedTicketId && (statusMutation.isSuccess || statusMutation.isError)) {
+            statusMutation.reset()
+        }
+
+        window.history.replaceState(window.history.state, '', url)
+    }
 
   let listContent = null
 
@@ -152,26 +185,6 @@ function App() {
 
       else {
           url.searchParams.delete("sort")
-      }
-
-      window.history.replaceState(window.history.state, '', url)
-  }
-
-  function toggleCurrentTicket(ticket: number | null) {
-      setSelectedTicketId(ticket)
-
-      const url = new URL(window.location.href)
-
-      if (ticket !== null) {
-          url.searchParams.set("ticket", ticket.toString())
-      }
-
-      else {
-          url.searchParams.delete("ticket")
-      }
-
-      if (ticket !== selectedTicketId && (statusMutation.isSuccess || statusMutation.isError)) {
-          statusMutation.reset()
       }
 
       window.history.replaceState(window.history.state, '', url)
