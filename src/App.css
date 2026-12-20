@@ -216,3 +216,12 @@
 .ticket-details__status {
   font-weight: 700;
 }
+
+.filter {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-block: 12px;
+}

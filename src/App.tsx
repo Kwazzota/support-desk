@@ -36,6 +36,16 @@ function readTicket() {
     return parseTicketId(ticket)
 }
 
+function readFavorites() {
+    const res = localStorage.getItem("favorites")
+
+    if (!res) {
+        return []
+    }
+
+    return JSON.parse(res)
+}
+
 function readQ() {
     const q = new URLSearchParams(window.location.search).get("q")
 
@@ -53,6 +63,8 @@ function App() {
   const [query, setQuery] = useState(readQ);
   const [direction, setDirection] = useState<"asc"|"desc">(readTicketDirection);
   const [selectedTicketId, setSelectedTicketId] = useState<number | null>(readTicket);
+  const [favoriteTicketsIds, setFavoriteTicketsIds] = useState<number[]>(readFavorites);
+  const [showOnlyFavorites, setShowOnlyFavorites] = useState<boolean>(false);
 
   const ticketsQuery = useQuery({
       queryKey: ["tickets"],
@@ -76,6 +88,16 @@ function App() {
     })
 
   const queryString = query.trim().toLowerCase();
+
+  function toggleFavorite(id: number) {
+      const nextFavoritesIds = favoriteTicketsIds.includes(id)
+        ? favoriteTicketsIds.filter(ticket_id => ticket_id !== id)
+        :  [...favoriteTicketsIds, id]
+
+      localStorage.setItem("favorites", JSON.stringify(nextFavoritesIds));
+
+      setFavoriteTicketsIds(nextFavoritesIds);
+  }
 
   function toggleCurrentTicket(ticket: number | null) {
         setSelectedTicketId(ticket)
@@ -109,8 +131,9 @@ function App() {
 
   else {
       const visibleTickets = ticketsQuery.data.filter(ticket =>
-          (filter === 'all' || ticket.status === filter) &&
-          ticket.title.toLowerCase().includes(queryString)
+          (filter === 'all' || ticket.status === filter)
+          && ticket.title.toLowerCase().includes(queryString)
+          && (!showOnlyFavorites || favoriteTicketsIds.includes(ticket.id))
       )
 
       const selectedTicket = ticketsQuery.data.find(ticket => ticket.id === selectedTicketId)
@@ -118,10 +141,20 @@ function App() {
 
       listContent =
           <>
+              {!showOnlyFavorites ? (<p>Всего в избранном {favoriteTicketsIds.length}</p>) : favoriteTicketsIds.length === 0 && (<p>В избранном пока нет заявок</p>)}
             {ticketsQuery.isRefetchError && (<p>Не удалось обновить заявки. Показаны последние загруженные данные</p>)}
               {ticketsQuery.data.length > 0 && visibleTickets.length === 0
                   ? (<p>По заданным условиям заявок не найдено</p>)
-                  : <TicketList ticket={sortTickets(visibleTickets, direction)} onSelect={id => toggleCurrentTicket(id)} />
+                  : (
+                      <div>
+                          <TicketList
+                          ticket={sortTickets(visibleTickets, direction)}
+                          onSelect={id => toggleCurrentTicket(id)}
+                          onAddFav={id => toggleFavorite(id)}
+                          favorites={favoriteTicketsIds}
+                          />
+                      </div>
+                    )
               }
               <p>Показано {visibleTickets.length} из {ticketsQuery.data.length}</p>
               {selectedTicket &&
@@ -263,6 +296,12 @@ function App() {
                     }}
                 >
                     Закрытые
+                </button>
+                <button
+                    onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
+                    aria-pressed={showOnlyFavorites}
+                >
+                    Избранные
                 </button>
                 <button
                     disabled={ticketsQuery.isFetching}
