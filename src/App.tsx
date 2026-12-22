@@ -10,6 +10,7 @@ import TicketDetails from "./features/tickets/TicketDetails.tsx";
 import { parseTicketId } from "./features/tickets/parseTicketId.ts";
 import { updateTicketStatus } from "./features/tickets/api.ts";
 import {applyTicketStatus} from "./features/tickets/applyTicketStatus.ts";
+import {parseFavorites} from "./features/tickets/parseFavorites.ts";
 
 type TicketFilter = TicketStatus | "all"
 
@@ -39,11 +40,7 @@ function readTicket() {
 function readFavorites() {
     const res = localStorage.getItem("favorites")
 
-    if (!res) {
-        return []
-    }
-
-    return JSON.parse(res)
+    return parseFavorites(res)
 }
 
 function readQ() {
